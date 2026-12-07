@@ -1,0 +1,304 @@
+{
+  "commit": "379d66db03dbc6853e94d4f5ed39c42c475083e1",
+  "server": {
+    "id": "147B411E-AaGELprgXG1qOdTeJtgw",
+    "version": "26.10.0.133078",
+    "status": "UP"
+  },
+  "analysis_id": "1437fff2-e5e7-4fa2-8dda-1263c9d33657",
+  "quality_gate": {
+    "projectStatus": {
+      "status": "OK",
+      "conditions": [],
+      "ignoredConditions": false,
+      "caycStatus": "compliant"
+    }
+  },
+  "measures": {
+    "component": {
+      "key": "wad_project",
+      "name": "Faculty Exam Management",
+      "qualifier": "TRK",
+      "measures": [
+        {
+          "metric": "coverage",
+          "value": "35.9",
+          "bestValue": false
+        },
+        {
+          "metric": "bugs",
+          "value": "0",
+          "bestValue": true
+        },
+        {
+          "metric": "code_smells",
+          "value": "4",
+          "bestValue": false
+        },
+        {
+          "metric": "duplicated_lines_density",
+          "value": "1.0",
+          "bestValue": false
+        },
+        {
+          "metric": "ncloc",
+          "value": "5302"
+        },
+        {
+          "metric": "vulnerabilities",
+          "value": "0",
+          "bestValue": true
+        },
+        {
+          "metric": "security_hotspots",
+          "value": "0",
+          "bestValue": true
+        }
+      ]
+    }
+  },
+  "issues": {
+    "total": 4,
+    "p": 1,
+    "ps": 500,
+    "paging": {
+      "pageIndex": 1,
+      "pageSize": 500,
+      "total": 4
+    },
+    "effortTotal": 20,
+    "issues": [
+      {
+        "key": "751615a6-04e2-4edc-b0a4-bfa7d700b27e",
+        "rule": "javascript:S6845",
+        "severity": "MAJOR",
+        "component": "wad_project:frontend/src/workflows.jsx",
+        "project": "wad_project",
+        "line": 161,
+        "hash": "6307fa3561c5d60ea108222ed53b1c33",
+        "textRange": {
+          "startLine": 161,
+          "endLine": 161,
+          "startOffset": 719,
+          "endOffset": 731
+        },
+        "flows": [],
+        "status": "OPEN",
+        "message": "`tabIndex` should only be declared on interactive elements.",
+        "effort": "5min",
+        "debt": "5min",
+        "author": "mdag.92988@protonmail.com",
+        "tags": [
+          "accessibility",
+          "react"
+        ],
+        "creationDate": "2026-10-18T08:38:06+0000",
+        "updateDate": "2026-10-28T20:24:28+0000",
+        "type": "CODE_SMELL",
+        "scope": "MAIN",
+        "quickFixAvailable": false,
+        "messageFormattings": [],
+        "codeVariants": [],
+        "cleanCodeAttribute": "CONVENTIONAL",
+        "cleanCodeAttributeCategory": "CONSISTENT",
+        "impacts": [
+          {
+            "softwareQuality": "RELIABILITY",
+            "severity": "MEDIUM"
+          },
+          {
+            "softwareQuality": "MAINTAINABILITY",
+            "severity": "LOW"
+          }
+        ],
+        "issueStatus": "OPEN",
+        "prioritizedRule": false,
+        "fromSonarQubeUpdate": false,
+        "internalTags": [],
+        "linkedTicketStatus": "NOT_LINKED"
+      },
+      {
+        "key": "830ac8a4-b768-4216-9799-38b420407bff",
+        "rule": "javascript:S6845",
+        "severity": "MAJOR",
+        "component": "wad_project:frontend/src/workflows.jsx",
+        "project": "wad_project",
+        "line": 161,
+        "hash": "6307fa3561c5d60ea108222ed53b1c33",
+        "textRange": {
+          "startLine": 161,
+          "endLine": 161,
+          "startOffset": 575,
+          "endOffset": 587
+        },
+        "flows": [],
+        "status": "OPEN",
+        "message": "`tabIndex` should only be declared on interactive elements.",
+        "effort": "5min",
+        "debt": "5min",
+        "author": "mdag.92988@protonmail.com",
+        "tags": [
+          "accessibility",
+          "react"
+        ],
+        "creationDate": "2026-10-18T08:38:06+0000",
+        "updateDate": "2026-10-28T20:24:28+0000",
+        "type": "CODE_SMELL",
+        "scope": "MAIN",
+        "quickFixAvailable": false,
+        "messageFormattings": [],
+        "codeVariants": [],
+        "cleanCodeAttribute": "CONVENTIONAL",
+        "cleanCodeAttributeCategory": "CONSISTENT",
+        "impacts": [
+          {
+            "softwareQuality": "RELIABILITY",
+            "severity": "MEDIUM"
+          },
+          {
+            "softwareQuality": "MAINTAINABILITY",
+            "severity": "LOW"
+          }
+        ],
+        "issueStatus": "OPEN",
+        "prioritizedRule": false,
+        "fromSonarQubeUpdate": false,
+        "internalTags": [],
+        "linkedTicketStatus": "NOT_LINKED"
+      },
+      {
+        "key": "6924d9ea-45bb-4cb2-a39e-b75ce71adb9c",
+        "rule": "javascript:S6845",
+        "severity": "MAJOR",
+        "component": "wad_project:frontend/src/workflows.jsx",
+        "project": "wad_project",
+        "line": 155,
+        "hash": "467095555ce203220232f8d4a8ac2b73",
+        "textRange": {
+          "startLine": 155,
+          "endLine": 155,
+          "startOffset": 207,
+          "endOffset": 219
+        },
+        "flows": [],
+        "status": "OPEN",
+        "message": "`tabIndex` should only be declared on interactive elements.",
+        "effort": "5min",
+        "debt": "5min",
+        "author": "mdag.92988@protonmail.com",
+        "tags": [
+          "accessibility",
+          "react"
+        ],
+        "creationDate": "2026-10-17T19:59:57+0000",
+        "updateDate": "2026-10-28T20:24:28+0000",
+        "type": "CODE_SMELL",
+        "scope": "MAIN",
+        "quickFixAvailable": false,
+        "messageFormattings": [],
+        "codeVariants": [],
+        "cleanCodeAttribute": "CONVENTIONAL",
+        "cleanCodeAttributeCategory": "CONSISTENT",
+        "impacts": [
+          {
+            "softwareQuality": "RELIABILITY",
+            "severity": "MEDIUM"
+          },
+          {
+            "softwareQuality": "MAINTAINABILITY",
+            "severity": "LOW"
+          }
+        ],
+        "issueStatus": "OPEN",
+        "prioritizedRule": false,
+        "fromSonarQubeUpdate": false,
+        "internalTags": [],
+        "linkedTicketStatus": "NOT_LINKED"
+      },
+      {
+        "key": "9eeb6760-0348-4136-8dc7-5c79065009b6",
+        "rule": "javascript:S6845",
+        "severity": "MAJOR",
+        "component": "wad_project:frontend/src/main.jsx",
+        "project": "wad_project",
+        "line": 33,
+        "hash": "2769f8e7380a46ec0a0f17ea829e5ccf",
+        "textRange": {
+          "startLine": 33,
+          "endLine": 33,
+          "startOffset": 114,
+          "endOffset": 126
+        },
+        "flows": [],
+        "status": "OPEN",
+        "message": "`tabIndex` should only be declared on interactive elements.",
+        "effort": "5min",
+        "debt": "5min",
+        "author": "mdag.92988@protonmail.com",
+        "tags": [
+          "accessibility",
+          "react"
+        ],
+        "creationDate": "2026-10-17T14:34:35+0000",
+        "updateDate": "2026-10-28T20:24:28+0000",
+        "type": "CODE_SMELL",
+        "scope": "MAIN",
+        "quickFixAvailable": false,
+        "messageFormattings": [],
+        "codeVariants": [],
+        "cleanCodeAttribute": "CONVENTIONAL",
+        "cleanCodeAttributeCategory": "CONSISTENT",
+        "impacts": [
+          {
+            "softwareQuality": "RELIABILITY",
+            "severity": "MEDIUM"
+          },
+          {
+            "softwareQuality": "MAINTAINABILITY",
+            "severity": "LOW"
+          }
+        ],
+        "issueStatus": "OPEN",
+        "prioritizedRule": false,
+        "fromSonarQubeUpdate": false,
+        "internalTags": [],
+        "linkedTicketStatus": "NOT_LINKED"
+      }
+    ],
+    "components": [
+      {
+        "key": "wad_project:frontend/src/main.jsx",
+        "enabled": true,
+        "qualifier": "FIL",
+        "name": "main.jsx",
+        "longName": "frontend/src/main.jsx",
+        "path": "frontend/src/main.jsx"
+      },
+      {
+        "key": "wad_project:frontend/src/workflows.jsx",
+        "enabled": true,
+        "qualifier": "FIL",
+        "name": "workflows.jsx",
+        "longName": "frontend/src/workflows.jsx",
+        "path": "frontend/src/workflows.jsx"
+      },
+      {
+        "key": "wad_project",
+        "enabled": true,
+        "qualifier": "TRK",
+        "name": "Faculty Exam Management",
+        "longName": "Faculty Exam Management"
+      }
+    ],
+    "facets": []
+  },
+  "hotspots": {
+    "paging": {
+      "pageIndex": 1,
+      "pageSize": 100,
+      "total": 0
+    },
+    "hotspots": [],
+    "components": []
+  }
+}

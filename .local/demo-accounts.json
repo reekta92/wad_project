@@ -1,0 +1,34 @@
+{
+  "issuer": "http://localhost:8081/realms/exams",
+  "complete": true,
+  "accounts": [
+    {
+      "username": "student.demo",
+      "password": "fvhbJVAzy6rH7DxsJ7PnsGxUfi2KrRXH_gBinOwYoYc",
+      "totp_secret": "PAMWSNFWIUGGPR5CFZHKOUD3KLACTGCG",
+      "provisioning_tag": "p28Ity73Ik3g3qF5AbMQmbB2L8Tdmmvg",
+      "subject": "a983e589-05dc-44b1-8ea8-04ccb8b63918"
+    },
+    {
+      "username": "invigilator.demo",
+      "password": "9nZosNlejQC46VT-JR9kn_fD9Ml2M47UZYFh8-32d8U",
+      "totp_secret": "S5IJYZ5FYRJFS7OTLA7KQIAK4EE6JSUH",
+      "provisioning_tag": "UvR1rJm2jHKNKX-ICLVsdsGm_M-CIotU",
+      "subject": "286035ad-b0d1-4d55-8e25-8a31bf4e2821"
+    },
+    {
+      "username": "admin.demo",
+      "password": "t6Y6ZRvpXWZtgUZ4qzHl5xp-eCmeCxmYbTzzfxqjSX0",
+      "totp_secret": "FSNQBW47IYFV4LKOVD256I4JAHCOQQTJ",
+      "provisioning_tag": "9Z1rJAhOHStPiPCeea8xyv6hfIvKjvCw",
+      "subject": "c687f08e-938f-4a65-8a0f-94c793d8b6c5"
+    },
+    {
+      "username": "invigilator2.demo",
+      "password": "DydiiUEoi8y-DaIkkXbDIUrQEIkC-Vu54pVeQLzw0x4",
+      "totp_secret": "DVM532QQUB65ES5NTQH4F3PYDO3RNVVL",
+      "provisioning_tag": "E1DYYNTL7H-Nyh-a-JxosrTWU5B5E6Fg",
+      "subject": "e6c777c7-ee10-4d1c-90df-55ca1befc829"
+    }
+  ]
+}
