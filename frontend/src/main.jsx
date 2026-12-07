@@ -14,6 +14,21 @@ import './style.css';
 const clock = (value) => value.slice(0, 5);
 const dateLabel = (value) => new Intl.DateTimeFormat('en-GB', { dateStyle: 'full', timeZone: 'Europe/Istanbul' }).format(new Date(`${value}T12:00:00+03:00`));
 
+function ExamSkeleton() {
+  return <div className="exam-grid" aria-hidden="true">
+    {[0, 1, 2, 3, 4, 5].map((item) => <div key={item} className="exam-card skeleton-card">
+      <div className="exam-heading"><span className="skeleton-line skeleton-pill" /></div>
+      <span className="skeleton-line skeleton-title" />
+      <span className="skeleton-line skeleton-sub" />
+      <div className="skeleton-meta">
+        <span className="skeleton-line" />
+        <span className="skeleton-line" />
+        <span className="skeleton-line" />
+      </div>
+    </div>)}
+  </div>;
+}
+
 function Exam({ exam }) {
   return <article className={`exam-card accent-${['blue', 'green', 'purple'][exam.term % 3]}`}>
     <div className="exam-heading"><span className="course-code">{exam.course_code}</span><span className="term">Term {exam.term}</span></div>
@@ -160,7 +175,7 @@ function App() {
 
       <main id="main-content" className="content-surface" tabIndex="-1">
         <section className="page-intro" aria-labelledby="page-title">
-          <div><p className="eyebrow">Faculty / {activeResource ? 'Workspace' : 'Examinations'}</p><h1 id="page-title" tabIndex="-1">{activeResource ? pages[activeResource].title : 'A clearer exam day.'}</h1><p className="intro-copy">{activeResource ? pages[activeResource].description : 'Find your course. Check the time. You’re all set.'}</p></div>
+          <div><h1 id="page-title" tabIndex="-1">{activeResource ? pages[activeResource].title : 'A clearer exam day.'}</h1><p className="intro-copy">{activeResource ? pages[activeResource].description : 'Find your course. Check the time. You’re all set.'}</p></div>
           {!activeResource && <span className="publication-chip"><span className="status-dot" />Published timetable</span>}
         </section>
         <AccountPanel account={account} />
@@ -176,6 +191,7 @@ function App() {
         </form>
 
         <div className="results-toolbar"><p role="status" aria-live="polite">{loading ? 'Loading published exams…' : error ? 'Schedule unavailable' : `${result?.total ?? 0} exam${result?.total === 1 ? '' : 's'} found`}</p>{account.profile && <DownloadButton account={account} query={query} />}<div className="view-switch" role="group" aria-label="Schedule display"><button aria-pressed={view === 'list'} onClick={() => setView('list')}><Icon name="list" />List</button><button aria-pressed={view === 'calendar'} onClick={() => setView('calendar')}><Icon name="calendar" />Calendar</button></div></div>
+        {loading && !error && <ExamSkeleton />}
         {error && <div className="message error" role="alert"><h3>Could not load the schedule</h3><p>{error}</p><button className="button" onClick={() => setRetry(retry + 1)}>Try again</button></div>}
         {!loading && !error && result?.data.length === 0 && <div className="message"><img src="/campus.svg" alt="" width="160" height="120" /><h3>No published exams match these filters</h3><p>Try a different course or date range.</p></div>}
         {!loading && !error && result?.data.length > 0 && (view === 'calendar' ? <Calendar exams={result.data} /> : <div className="exam-grid">{result.data.map((exam) => <Exam key={exam.id} exam={exam} />)}</div>)}
@@ -186,7 +202,7 @@ function App() {
 
     <footer className="site-footer"><div className="footer-inner"><div><a className="brand" href="/"><Icon name="calendar" /><span>Faculty Exams</span></a><p>A little more clarity for exam season.</p></div><div><h2>Schedule</h2><a href="#schedule" onClick={() => showResource(null)}>Browse published exams</a><button onClick={() => dialog.current.showModal()}>Using this schedule</button></div><div><h2>Project</h2><a href="https://github.com/reekta92/wad_project">Source repository <Icon name="arrow" /></a><p>All times: Europe/Istanbul.</p></div></div></footer>
 
-    <dialog ref={dialog} aria-labelledby="information-title"><div className="dialog-content"><p className="eyebrow">Before your exam</p><h2 id="information-title">Using the published schedule</h2><p>Search by course name or code, then narrow the date range. Switch between list and calendar views; each view shows the current page of results.</p><p>Times use the faculty timezone, Europe/Istanbul. Only published exams appear here. Check the schedule again before your exam in case dates or rooms change.</p><button className="button primary" onClick={() => dialog.current.close()}>Got it</button></div></dialog>
+    <dialog ref={dialog} aria-labelledby="information-title"><div className="dialog-content"><h2 id="information-title">Using the published schedule</h2><p>Search by course name or code, then narrow the date range. Switch between list and calendar views; each view shows the current page of results.</p><p>Times use the faculty timezone, Europe/Istanbul. Only published exams appear here. Check the schedule again before your exam in case dates or rooms change.</p><div className="dialog-actions"><button className="button primary" onClick={() => dialog.current.close()}>Got it</button></div></div></dialog>
   </>;
 }
 

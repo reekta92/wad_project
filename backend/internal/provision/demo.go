@@ -31,7 +31,7 @@ type demoState struct {
 	Accounts []Account `json:"accounts"`
 }
 
-var demoNames = []string{"student.demo", "invigilator.demo", "admin.demo"}
+var demoNames = []string{"student.demo", "invigilator.demo", "admin.demo", "invigilator2.demo"}
 
 func secret(n int) ([]byte, error) {
 	value := make([]byte, n)
@@ -52,7 +52,7 @@ func loadState(path, issuer string) (demoState, error) {
 		if err := json.Unmarshal(body, &state); err != nil {
 			return state, fmt.Errorf("invalid demo account file")
 		}
-		if state.Issuer != issuer || len(state.Accounts) != len(demoNames) {
+		if state.Issuer != issuer || (len(state.Accounts) != len(demoNames) && len(state.Accounts) != len(demoNames)-1) {
 			return state, fmt.Errorf("demo account file belongs to another configuration")
 		}
 		for i, a := range state.Accounts {
@@ -60,11 +60,13 @@ func loadState(path, issuer string) (demoState, error) {
 				return state, fmt.Errorf("invalid demo account file")
 			}
 		}
-		return state, nil
+		if len(state.Accounts) == len(demoNames) {
+			return state, nil
+		}
 	} else if !os.IsNotExist(err) {
 		return state, err
 	}
-	for _, name := range demoNames {
+	for _, name := range demoNames[len(state.Accounts):] {
 		password, err := secret(32)
 		if err != nil {
 			return state, err
@@ -161,7 +163,7 @@ func (p *provider) account(ctx context.Context, account Account, index int, comp
 	id := users[0].ID
 	if !complete {
 		roles := []string{"member"}
-		if index == 1 {
+		if index == 1 || index == 3 {
 			roles = append(roles, "invigilator")
 		}
 		if index == 2 {
@@ -218,7 +220,8 @@ func Run(ctx context.Context, issuer, ownerURL, operatorPassword, root string) e
 		return err
 	}
 	for i := range state.Accounts {
-		id, err := p.account(ctx, state.Accounts[i], i, state.Complete)
+		complete := state.Complete && (i != 3 || state.Accounts[i].Subject != "")
+		id, err := p.account(ctx, state.Accounts[i], i, complete)
 		if err != nil {
 			return err
 		}
@@ -239,6 +242,10 @@ func Run(ctx context.Context, issuer, ownerURL, operatorPassword, root string) e
 		var personnel *int64
 		if i == 1 {
 			id := int64(1)
+			personnel = &id
+		}
+		if i == 3 {
+			id := int64(2)
 			personnel = &id
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO app_users (issuer, subject, personnel_id) VALUES ($1, $2, $3) ON CONFLICT (issuer, subject) DO NOTHING`, issuer, a.Subject, personnel); err != nil {

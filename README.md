@@ -11,23 +11,18 @@ Requires Python 3, Go 1.25+, Node.js 22.12+, npm, and Docker with Compose. Datab
 From the repository root:
 
 ```sh
-python3 scripts/setup.py
-docker compose up -d --wait
-python3 scripts/run.py migrate
-python3 scripts/run.py seed
-python3 scripts/run.py provision
-npm --prefix frontend ci
+python3 scripts/start.py
 ```
 
-Start the API and frontend in separate terminals:
+This preserves or creates `.env`, starts PostgreSQL and Keycloak, runs migrations,
+seeds demo data if needed, provisions demo accounts, installs frontend dependencies,
+and starts the API and frontend together. Run the same command on subsequent starts;
+existing database edits and demo credentials are preserved. Prerequisites must already
+be installed and Docker must be running. Press **Ctrl+C** to stop the API and frontend.
+Docker services keep running; stop them with `docker compose stop` to preserve data.
 
-```sh
-python3 scripts/run.py server
-```
-
-```sh
-python3 scripts/run.py web
-```
+For individual steps, use `python3 scripts/setup.py`, `docker compose up -d --wait`,
+and `python3 scripts/run.py migrate|seed|provision|server|web` (choose one command).
 
 Open **http://localhost:5173**. The API listens on `127.0.0.1:8080`; Keycloak runs at **http://localhost:8081**. API, database, and Keycloak ports can be changed in `.env`.
 

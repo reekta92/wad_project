@@ -54,6 +54,63 @@ func TestPrivateCredentialsAreStableAndConfigurationBound(t *testing.T) {
 	}
 }
 
+func TestAddingSecondInvigilatorPreservesExistingAccounts(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "private", "demo-accounts.json")
+	issuer := "http://localhost:8081/realms/exams"
+	state, err := loadState(path, issuer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	state.Accounts = state.Accounts[:3]
+	state.Complete = true
+	for i := range state.Accounts {
+		state.Accounts[i].Subject = state.Accounts[i].Username
+	}
+	if err := saveState(path, state); err != nil {
+		t.Fatal(err)
+	}
+	updated, err := loadState(path, issuer)
+	if err != nil || len(updated.Accounts) != 4 || !updated.Complete || !reflect.DeepEqual(updated.Accounts[:3], state.Accounts) {
+		t.Fatalf("existing accounts changed during upgrade: %v", err)
+	}
+	if updated.Accounts[3].Username != "invigilator2.demo" || updated.Accounts[3].Subject != "" {
+		t.Fatal("new account was not prepared for provisioning")
+	}
+	again, err := loadState(path, issuer)
+	if err != nil || !reflect.DeepEqual(updated, again) {
+		t.Fatal("upgrade changed credentials on repetition")
+	}
+}
+
+func TestSecondInvigilatorReceivesMemberAndInvigilatorRoles(t *testing.T) {
+	account := Account{Username: "invigilator2.demo", Subject: "second-subject"}
+	var granted []string
+	p := &provider{base: "https://identity.example", realm: "exams", client: &http.Client{Transport: transport(func(r *http.Request) (*http.Response, error) {
+		body := `[{"id":"second-subject","username":"invigilator2.demo"}]`
+		if strings.Contains(r.URL.Path, "/roles/") {
+			name := r.URL.Path[strings.LastIndex(r.URL.Path, "/")+1:]
+			body = `{"name":"` + name + `"}`
+		}
+		if r.Method == "POST" {
+			var roles []struct{ Name string }
+			if err := json.NewDecoder(r.Body).Decode(&roles); err != nil {
+				t.Fatal(err)
+			}
+			for _, role := range roles {
+				granted = append(granted, role.Name)
+			}
+			body = `{}`
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body)), Header: http.Header{}}, nil
+	})}}
+	if _, err := p.account(context.Background(), account, 3, false); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(granted, []string{"member", "invigilator"}) {
+		t.Fatalf("incorrect second invigilator roles: %v", granted)
+	}
+}
+
 func TestProvisioningPreservesAndDoesNotAdoptExistingIdentities(t *testing.T) {
 	account := Account{Username: "student.demo", Tag: "owned-nonce", Subject: "known-subject"}
 	for _, tc := range []struct {
