@@ -11,17 +11,17 @@ import (
 	"time"
 )
 
-func client(t *testing.T, program string) {
+func client(t *testing.T, program string) string {
 	t.Helper()
-	directory := t.TempDir()
-	if err := os.WriteFile(filepath.Join(directory, "pg_dump"), []byte("#!/bin/sh\nset -eu\n"+program), 0700); err != nil {
+	path := filepath.Join(t.TempDir(), "pg_dump")
+	if err := os.WriteFile(path, []byte("#!/bin/sh\nset -eu\n"+program), 0700); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("PATH", directory+":/usr/bin:/bin")
+	return path
 }
 
 func TestArchiveIsCompletedProtectedAndCleanedAfterDelivery(t *testing.T) {
-	client(t, `test -z "${EXAM_OWNER_PASSWORD:-}"
+	pgDump := client(t, `test -z "${EXAM_OWNER_PASSWORD:-}"
 test -z "${KEYCLOAK_DB_PASSWORD:-}"
 test -z "${PGPASSWORD:-}"
 test -z "${PGDATABASE:-}"
@@ -35,6 +35,7 @@ printf 'PGDMPcompleted archive'
 	t.Setenv("EXAM_OWNER_PASSWORD", "must-not-reach-child")
 	t.Setenv("KEYCLOAK_DB_PASSWORD", "must-not-reach-child")
 	service := New("postgres://exam_admin:private@localhost:5433/exams?sslmode=disable")
+	service.pgDumpPath = pgDump
 	archive, err := service.Create(context.Background())
 	if err != nil {
 		t.Fatal(err)
@@ -69,10 +70,11 @@ printf 'PGDMPcompleted archive'
 
 func TestFailedAndTimedOutDumpsReleaseTheirSlot(t *testing.T) {
 	for _, program := range []string{"printf 'PGDMPpartial'; exit 1", "printf 'not an archive'", "exec sleep 10"} {
-		client(t, program)
+		pgDump := client(t, program)
 		temporary := t.TempDir()
 		t.Setenv("TMPDIR", temporary)
 		service := New("postgres://exam_admin:private@localhost/exams?sslmode=disable")
+		service.pgDumpPath = pgDump
 		for range 2 {
 			ctx, cancel := context.WithTimeout(context.Background(), 25*time.Millisecond)
 			archive, err := service.Create(ctx)
@@ -96,5 +98,13 @@ func TestArchiveOutputLimitStopsTheWriter(t *testing.T) {
 	}
 	if _, err := writer.Write([]byte("cd")); err != ErrUnavailable || strings.Contains(output.String(), "c") {
 		t.Fatal("partial oversized write accepted")
+	}
+}
+
+func TestResolvePgDumpRejectsRelativePath(t *testing.T) {
+	service := New("postgres://exam_admin:private@localhost/exams?sslmode=disable")
+	service.pgDumpPath = "pg_dump"
+	if _, err := service.resolvePgDump(); err != ErrUnavailable {
+		t.Fatalf("relative pg_dump path accepted: %v", err)
 	}
 }

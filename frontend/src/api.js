@@ -1,5 +1,48 @@
+const STATIC_ROUTES = [
+  'schedule', 'schedule/publication', 'schedule/automatic-planning', 'schedule/export',
+  'dashboard', 'backups', 'reports/workload', 'reports/availability',
+  'me/duties', 'me/workload', 'invigilator-assignments/automatic',
+];
+
+const RESOURCE_ROUTES = [
+  'departments', 'courses', 'classrooms', 'sessions', 'personnel',
+  'unavailability-requests', 'exams', 'invigilator-assignments', 'audit-logs',
+];
+
+const ALLOWED_QUERY_KEYS = [
+  'page', 'page_size', 'date_from', 'date_to', 'course_id', 'department_id',
+  'term', 'q', 'name', 'kind', 'active', 'floor', 'min_capacity',
+  'personnel_id', 'status', 'type', 'session_id', 'exam_id',
+  'actor_user_id', 'entity', 'action',
+];
+
+function resolveRoute(rawRoute) {
+  const direct = STATIC_ROUTES.find((route) => route === rawRoute) ?? RESOURCE_ROUTES.find((route) => route === rawRoute);
+  if (direct) return direct;
+  const segments = rawRoute.split('/');
+  const base = RESOURCE_ROUTES.find((route) => route === segments[0]);
+  if (!base || segments.length < 2 || segments.length > 3 || !/^[1-9]\d*$/.test(segments[1])) {
+    throw new Error('Invalid API request path.');
+  }
+  const id = Number.parseInt(segments[1], 10);
+  if (segments.length === 2) return `${base}/${id}`;
+  if (base === 'unavailability-requests' && segments[2] === 'decision') return `${base}/${id}/decision`;
+  throw new Error('Invalid API request path.');
+}
+
+function buildApiUrl(route, rawQuery = '') {
+  const safeRoute = resolveRoute(route);
+  if (!rawQuery) return `/api/v1/${safeRoute}`;
+  const pairs = [];
+  for (const [rawKey, value] of new URLSearchParams(rawQuery)) {
+    const key = ALLOWED_QUERY_KEYS.find((allowed) => allowed === rawKey);
+    if (key) pairs.push(`${key}=${encodeURIComponent(value)}`);
+  }
+  return pairs.length ? `/api/v1/${safeRoute}?${pairs.join('&')}` : `/api/v1/${safeRoute}`;
+}
+
 export async function fetchSchedule(query, signal) {
-  const response = await fetch(`/api/v1/schedule${query ? `?${query}` : ''}`, {
+  const response = await fetch(buildApiUrl('schedule', query), {
     headers: { Accept: 'application/json' },
     signal,
   });
@@ -54,7 +97,10 @@ export async function fetchProfile(token, signal) {
 }
 
 async function requestResponse(path, token, { method = 'GET', body, signal } = {}, accept = 'application/json') {
-  const response = await fetch(`/api/v1/${path}`, {
+  const queryIndex = path.indexOf('?');
+  const route = queryIndex === -1 ? path : path.slice(0, queryIndex);
+  const rawQuery = queryIndex === -1 ? '' : path.slice(queryIndex + 1);
+  const response = await fetch(buildApiUrl(route, rawQuery), {
     method, signal, cache: 'no-store',
     headers: { Accept: accept, Authorization: `Bearer ${token}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),

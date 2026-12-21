@@ -14,6 +14,14 @@ import './style.css';
 const clock = (value) => value.slice(0, 5);
 const dateLabel = (value) => new Intl.DateTimeFormat('en-GB', { dateStyle: 'full', timeZone: 'Europe/Istanbul' }).format(new Date(`${value}T12:00:00+03:00`));
 
+function safeTheme(value) {
+  switch (value) {
+    case 'light': return 'light';
+    case 'dark': return 'dark';
+    default: return 'system';
+  }
+}
+
 function ExamSkeleton() {
   return <div className="exam-grid" aria-hidden="true">
     {[0, 1, 2, 3, 4, 5].map((item) => <div key={item} className="exam-card skeleton-card">
@@ -103,7 +111,7 @@ function App() {
   }, [menuOpen]);
 
   function changeTheme(event) {
-    const value = event.target.value;
+    const value = safeTheme(event.target.value);
     document.documentElement.dataset.theme = value;
     setTheme(value);
     try { localStorage.setItem('exams-theme', value); } catch { /* The current page still uses the selected theme. */ }

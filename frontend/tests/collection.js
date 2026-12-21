@@ -47,11 +47,12 @@ export async function verifyCollection(request, token, administrator) {
   expect(failures, 'Postman collection assertions').toEqual([]);
   counts.push({ role: administrator ? 'administrator' : 'invigilator', requests: summary.run.stats.requests.total, assertions: summary.run.stats.assertions.total });
   if (administrator) {
-    expect([...executed].sort()).toEqual([...contractOperations()].sort());
+    const operations = [...executed].sort((a, b) => a.localeCompare(b));
+    expect(operations).toEqual([...contractOperations()].sort((a, b) => a.localeCompare(b)));
     const directory = resolve(root, '.local/collection-evidence');
     mkdirSync(directory, { recursive: true });
     // Full Newman summaries contain tokens and environment values; persist only counts and inventory.
-    writeFileSync(resolve(directory, 'summary.json'), JSON.stringify({ counts, operations: [...executed].sort() }, null, 2), { mode: 0o600 });
+    writeFileSync(resolve(directory, 'summary.json'), JSON.stringify({ counts, operations }, null, 2), { mode: 0o600 });
     console.log(`Postman collection proof: ${executed.size} API operations, ${counts.reduce((total, run) => total + run.assertions, 0)} passing assertions, tokens from real PKCE/MFA login.`);
   }
 }

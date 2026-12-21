@@ -17,17 +17,42 @@ import (
 
 const MediaType = "application/octet-stream"
 const maxBytes = 256 * 1024 * 1024
+const safeCommandPath = "/usr/lib/postgresql/18/bin:/usr/bin:/bin"
+
+var defaultPgDumpPaths = []string{
+	"/usr/lib/postgresql/18/bin/pg_dump",
+	"/usr/bin/pg_dump",
+	"/usr/local/bin/pg_dump",
+	"/opt/homebrew/bin/pg_dump",
+}
 
 var ErrBusy = errors.New("a backup is already in progress")
 var ErrUnavailable = errors.New("backup could not be completed")
 
 type Service struct {
 	databaseURL string
+	pgDumpPath  string
 	running     chan struct{}
 }
 
 func New(databaseURL string) *Service {
 	return &Service{databaseURL: databaseURL, running: make(chan struct{}, 1)}
+}
+
+func (s *Service) resolvePgDump() (string, error) {
+	if s.pgDumpPath != "" {
+		if !filepath.IsAbs(s.pgDumpPath) {
+			return "", ErrUnavailable
+		}
+		return s.pgDumpPath, nil
+	}
+	for _, candidate := range defaultPgDumpPaths {
+		info, err := os.Stat(candidate)
+		if err == nil && !info.IsDir() && info.Mode()&0111 != 0 {
+			return candidate, nil
+		}
+	}
+	return "", ErrUnavailable
 }
 
 type Archive struct {
@@ -105,8 +130,12 @@ func (s *Service) Create(ctx context.Context) (_ *Archive, failure error) {
 	}()
 	// libpq expands URI dbnames passed as arguments; PGDATABASE defaults do not expand them.
 	// Only the credential-free URI is an argument; pgpass and child environment remain private.
-	command := exec.CommandContext(ctx, "pg_dump", "--format=custom", "--no-password", "--enable-row-security", "--lock-wait-timeout=5000", "--dbname="+uri.String())
-	command.Env = []string{"PATH=" + os.Getenv("PATH"), "LANG=C.UTF-8", "PGPASSFILE=" + passfile}
+	pgDump, err := s.resolvePgDump()
+	if err != nil {
+		return nil, ErrUnavailable
+	}
+	command := exec.CommandContext(ctx, pgDump, "--format=custom", "--no-password", "--enable-row-security", "--lock-wait-timeout=5000", "--dbname="+uri.String())
+	command.Env = []string{"PATH=" + safeCommandPath, "LANG=C.UTF-8", "PGPASSFILE=" + passfile}
 	command.Stdout = &boundedWriter{target: file, remaining: maxBytes}
 	command.Stderr = io.Discard
 	if err := command.Run(); err != nil {

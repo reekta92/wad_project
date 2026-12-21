@@ -177,3 +177,21 @@ test('session cookie client handles empty, malformed, and unavailable responses 
   assert.equal(await saveSession({ authenticated: true, token: 'offline-tok', refreshToken: 'offline-ref' }), false);
   await clearSession();
 });
+
+test('API URL validation blocks forged paths and strips unexpected query keys', async () => {
+  await assert.rejects(requestJSON('../admin', 'token'), /Invalid API request path/);
+  await assert.rejects(requestJSON('//evil.example/api', 'token'), /Invalid API request path/);
+  await assert.rejects(requestResource('departments/abc', 'token'), /Invalid API request path/);
+  await assert.rejects(requestResource('departments/7/decision', 'token'), /Invalid API request path/);
+  const calls = [];
+  mock.method(globalThis, 'fetch', async (url) => {
+    calls.push(url);
+    return new Response(JSON.stringify({ id: 7 }));
+  });
+  await requestResource('unavailability-requests/7/decision', 'token', { method: 'POST', body: { approved: true } });
+  await requestJSON('reports/workload?page=2&unknown=drop&q=WAD%20301', 'token');
+  assert.deepEqual(calls, [
+    '/api/v1/unavailability-requests/7/decision',
+    '/api/v1/reports/workload?page=2&q=WAD%20301',
+  ]);
+});

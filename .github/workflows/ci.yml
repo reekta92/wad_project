@@ -93,7 +93,7 @@ jobs:
       - name: Prepare browser and frontend
         working-directory: frontend
         run: |
-          npm ci --no-audit --no-fund
+          npm ci --ignore-scripts --no-audit --no-fund
           npm run build
           npx --no-install playwright install --with-deps chromium
       - name: Install PostgreSQL 18 client for application backups
@@ -145,7 +145,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Install pinned dependencies
         working-directory: frontend
-        run: npm ci --no-audit --no-fund
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Audit production and verification dependencies
         working-directory: frontend
         run: |
@@ -191,7 +191,7 @@ jobs:
           cd backend
           go test -coverprofile=../.local/coverage/go.out ./...
           cd ../frontend
-          npm ci --no-audit --no-fund
+          npm ci --ignore-scripts --no-audit --no-fund
           cd ..
           node --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=.local/coverage/lcov.info frontend/src/*.test.js
       - name: Run disposable private SonarQube analysis
@@ -236,7 +236,7 @@ jobs:
           cd backend
           CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o ../.local/bin/exam-server ./cmd/server
           cd ../frontend
-          npm ci --no-audit --no-fund
+          npm ci --ignore-scripts --no-audit --no-fund
           npm run build
           npx --no-install playwright install --with-deps chromium
       - name: Prepare and trust isolated HTTPS certificates

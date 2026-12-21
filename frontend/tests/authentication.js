@@ -11,7 +11,7 @@ const usedCounters = new Map();
 export function otp(secret, counter) {
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
   const bits = [...secret].map((char) => alphabet.indexOf(char).toString(2).padStart(5, '0')).join('');
-  const key = Buffer.from(bits.match(/.{8}/g).map((byte) => parseInt(byte, 2)));
+  const key = Buffer.from(bits.match(/.{8}/g).map((byte) => Number.parseInt(byte, 2)));
   const time = Buffer.alloc(8);
   time.writeBigUInt64BE(BigInt(counter));
   const digest = createHmac('sha1', key).update(time).digest();
