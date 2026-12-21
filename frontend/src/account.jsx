@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { authentication } from './auth.js';
-import { fetchProfile, requestDownload, requestJSON, requestResource } from './api.js';
+import { clearSession, fetchProfile, requestDownload, requestJSON, requestResource, saveSession } from './api.js';
 import { Icon } from './icons.jsx';
 
 export function useAccount() {
@@ -20,8 +20,9 @@ export function useAccount() {
       if (controller.signal.aborted) return;
       adapter = value;
       setClient(value);
-      const clear = () => { revision++; setProfile(null); };
+      const clear = () => { revision++; setProfile(null); void clearSession(); };
       const expired = () => {
+        void clearSession();
         value.clearToken();
         setError('Your session ended. Sign in again to continue.');
       };
@@ -36,14 +37,20 @@ export function useAccount() {
         } catch (failure) {
           if (!controller.signal.aborted && current === revision) {
             setProfile(null);
-            if (failure.status === 401) value.clearToken();
+            if (failure.status === 401) {
+              void clearSession();
+              value.clearToken();
+            }
             setError(failure.message);
           }
         }
       };
       value.onAuthLogout = clear;
       value.onAuthRefreshError = expired;
-      value.onAuthRefreshSuccess = loadProfile;
+      value.onAuthRefreshSuccess = () => {
+        void saveSession(value);
+        void loadProfile();
+      };
       if (value.authenticated) {
         await value.updateToken(30);
         await loadProfile();
@@ -76,6 +83,7 @@ export function useAccount() {
     await client.updateToken(30);
     try { return await transport(path, client.token, options); } catch (failure) {
       if (failure.status === 401) {
+        void clearSession();
         client.clearToken();
         setError('Your session ended. Sign in again to continue.');
       }
@@ -94,8 +102,10 @@ export function useAccount() {
     retry: () => setAttempt((value) => value + 1),
     signIn: () => act(() => client.login({ redirectUri, prompt: 'login' })),
     registerPasskey: () => act(() => client.login({ redirectUri, prompt: 'login', action: 'webauthn-register-passwordless' })),
-    signOut: () => act(() => {
+    signOut: () => act(async () => {
       const url = client.createLogoutUrl({ redirectUri });
+      await clearSession();
+      client.onAuthLogout = undefined;
       client.clearToken();
       window.location.assign(url);
     }),

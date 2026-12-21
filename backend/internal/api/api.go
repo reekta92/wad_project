@@ -91,6 +91,7 @@ func New(cfg config.Config, databases *store.Databases) *fiber.App {
 		return c.JSON(fiber.Map{"issuer": cfg.Issuer, "url": cfg.Issuer[:index], "realm": cfg.Issuer[index+8:], "client_id": "exam-web"})
 	})
 	verify := authenticate(databases, auth.NewVerifier(cfg.Issuer))
+	sessionRoutes(app, verify)
 	app.Get("/api/v1/me", verify, profile)
 	downloadRoutes(app, cfg, databases, verify)
 	workflowRoutes(app, databases, verify)

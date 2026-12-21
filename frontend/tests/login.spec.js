@@ -77,9 +77,13 @@ for (const [name, label, role, personnel] of [
     await verifyWorkflowPermissions(request, access.token, Boolean(personnel));
     if (personnel) { await verifyOwnedRequestUI(page); await verifyOwnWorkflowUI(page); await verifyCollection(request, access.token, false); }
     expect(response.headers()['cache-control']).toBe('no-store');
-    const persisted = await page.evaluate(() => [...Object.values(localStorage), ...Object.values(sessionStorage)]);
+    const persisted = await page.evaluate(() => [...Object.values(localStorage), ...Object.values(sessionStorage), document.cookie]);
     expect(persisted.some((value) => value.includes(access.token))).toBe(false);
+    await page.reload();
+    await assertProfile(page, account, label);
     await signOut(page);
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Guest access', exact: true })).toBeVisible();
   });
 }
 

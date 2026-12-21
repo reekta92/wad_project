@@ -95,3 +95,71 @@ export async function requestResource(path, token, options) {
     : !record(value))) throw new Error('The service returned incomplete resource information. Please try again.');
   return value;
 }
+
+let savedSignature = '';
+let savingSignature = '';
+
+export async function restoreSession(signal) {
+  try {
+    const response = await fetch('/api/v1/auth/session', {
+      headers: { Accept: 'application/json' },
+      credentials: 'same-origin',
+      cache: 'no-store',
+      signal: signal ?? AbortSignal.timeout(5000),
+    });
+    if (response.status === 204 || !response.ok) return null;
+    const body = await response.json();
+    if (!body || typeof body.token !== 'string' || !body.token
+      || typeof body.refresh_token !== 'string' || !body.refresh_token
+      || (body.id_token !== undefined && typeof body.id_token !== 'string')) return null;
+    savedSignature = `${body.token}\n${body.refresh_token}`;
+    return body;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveSession(client) {
+  if (!client?.authenticated || !client.token || !client.refreshToken) return false;
+  const signature = `${client.token}\n${client.refreshToken}`;
+  if (signature === savedSignature || signature === savingSignature) return true;
+  savingSignature = signature;
+  try {
+    const response = await fetch('/api/v1/auth/session', {
+      method: 'POST',
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: {
+        Authorization: `Bearer ${client.token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        refresh_token: client.refreshToken,
+        ...(client.idToken ? { id_token: client.idToken } : {}),
+      }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) return false;
+    savedSignature = signature;
+    return true;
+  } catch {
+    return false;
+  } finally {
+    if (savingSignature === signature) savingSignature = '';
+  }
+}
+
+export async function clearSession() {
+  savedSignature = '';
+  savingSignature = '';
+  try {
+    await fetch('/api/v1/auth/session', {
+      method: 'DELETE',
+      credentials: 'same-origin',
+      cache: 'no-store',
+      signal: AbortSignal.timeout(5000),
+    });
+  } catch {
+    // Clearing an unreachable session cookie must not block sign-out.
+  }
+}

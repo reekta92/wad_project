@@ -1,6 +1,6 @@
 import { afterEach, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fetchProfile, fetchSchedule, requestDownload, requestJSON, requestResource } from './api.js';
+import { clearSession, fetchProfile, fetchSchedule, requestDownload, requestJSON, requestResource, restoreSession, saveSession } from './api.js';
 
 afterEach(() => mock.restoreAll());
 
@@ -120,4 +120,60 @@ test('downloads keep bearer credentials in the request header and reject HTML ma
   mock.restoreAll();
   mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify({ error: { message: 'Administrator required.' } }), { status: 403 }));
   await assert.rejects(requestDownload('backups', 'token', { method: 'POST' }), (error) => error.status === 403);
+});
+
+test('session cookie client restores, saves, deduplicates, rotates, and clears sessions safely', async () => {
+  const calls = [];
+  mock.method(globalThis, 'fetch', async (url, options) => {
+    calls.push([url, options]);
+    if (options.method === 'POST' || options.method === 'DELETE') return new Response(null, { status: 204 });
+    return new Response(JSON.stringify({ token: 'access-1', refresh_token: 'refresh-1', id_token: 'id-1' }));
+  });
+
+  await clearSession();
+  calls.length = 0;
+
+  const restored = await restoreSession();
+  assert.deepEqual(restored, { token: 'access-1', refresh_token: 'refresh-1', id_token: 'id-1' });
+  assert.equal(calls[0][0], '/api/v1/auth/session');
+  assert.equal(calls[0][1].credentials, 'same-origin');
+  assert.equal(calls[0][1].cache, 'no-store');
+  assert.equal(calls[0][1].headers.Accept, 'application/json');
+
+  assert.equal(await saveSession({ authenticated: true, token: 'access-1', refreshToken: 'refresh-1', idToken: 'id-1' }), true);
+  assert.equal(calls.length, 1);
+
+  assert.equal(await saveSession({ authenticated: true, token: 'access-2', refreshToken: 'refresh-2', idToken: 'id-2' }), true);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1][1].method, 'POST');
+  assert.equal(calls[1][1].headers.Authorization, 'Bearer access-2');
+  assert.equal(calls[1][1].headers['Content-Type'], 'application/json');
+  assert.deepEqual(JSON.parse(calls[1][1].body), { refresh_token: 'refresh-2', id_token: 'id-2' });
+
+  assert.equal(await saveSession({ authenticated: false, token: 'access-3', refreshToken: 'refresh-3' }), false);
+  assert.equal(calls.length, 2);
+
+  await clearSession();
+  assert.equal(calls.length, 3);
+  assert.equal(calls[2][1].method, 'DELETE');
+  assert.equal(calls[2][1].credentials, 'same-origin');
+
+  assert.equal(await saveSession({ authenticated: true, token: 'access-2', refreshToken: 'refresh-2' }), true);
+  assert.equal(calls.length, 4);
+  assert.deepEqual(JSON.parse(calls[3][1].body), { refresh_token: 'refresh-2' });
+});
+
+test('session cookie client handles empty, malformed, and unavailable responses without throwing', async () => {
+  mock.method(globalThis, 'fetch', async () => new Response(null, { status: 204 }));
+  assert.equal(await restoreSession(), null);
+  mock.restoreAll();
+
+  mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify({ token: 'only-access' })));
+  assert.equal(await restoreSession(), null);
+  mock.restoreAll();
+
+  mock.method(globalThis, 'fetch', async () => { throw new Error('offline'); });
+  assert.equal(await restoreSession(), null);
+  assert.equal(await saveSession({ authenticated: true, token: 'offline-tok', refreshToken: 'offline-ref' }), false);
+  await clearSession();
 });
