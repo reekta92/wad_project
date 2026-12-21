@@ -158,8 +158,10 @@ test('administrator enrolls and signs in with a user-verified passkey', async ({
   await expect(page.locator('#authenticateWebAuthnButton').or(page.locator('#password'))).toBeVisible();
   if (await page.locator('#password').isVisible()) {
     await page.getByRole('link', { name: /try another way/i }).click();
+    const passkeyChoice = page.getByRole('button', { name: /passkey|security key|webauthn/i });
+    await expect(passkeyChoice).toBeVisible();
     await verifyIdentityTheme(page);
-    await page.getByRole('button', { name: /passkey|security key|webauthn/i }).click();
+    await passkeyChoice.click();
   }
   await expect(page.locator('#authenticateWebAuthnButton')).toBeVisible();
   await verifyIdentityTheme(page);
