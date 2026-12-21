@@ -1,4 +1,8 @@
-docs/
+docs/*
+!docs/openapi.yaml
+!docs/postman/
+docs/postman/*
+!docs/postman/exams.postman_collection.json
 /.postman/
 /postman/
 .aws/
