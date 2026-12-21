@@ -146,6 +146,8 @@ export function Management({ resource, account }) {
       const path = create ? resource : `${resource}/${editor.record.id}${decision ? '/decision' : ''}`;
       const method = editor.mode === 'delete' ? 'DELETE' : create || decision ? 'POST' : 'PUT';
       await account.request(path, { method, ...(method === 'DELETE' ? {} : { body: decision ? { approved: editor.mode === 'approve' } : resourceBody(fields, values) }) });
+      // Successful mutations reload the grid; clear opener so async dialog close cannot refocus a disappearing card button.
+      opener.current = null;
       close();
       setNotice(decision ? 'Request decision saved.' : method === 'DELETE' ? 'Record deleted.' : 'Changes saved.');
       setRevision((value) => value + 1);
