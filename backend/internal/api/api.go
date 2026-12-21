@@ -22,7 +22,7 @@ import (
 
 func New(cfg config.Config, databases *store.Databases) *fiber.App {
 	app := fiber.New(fiber.Config{
-		DisableStartupMessage: true, BodyLimit: 1024 * 1024,
+		DisableStartupMessage: true, Immutable: true, BodyLimit: 1024 * 1024,
 		ReadTimeout: 10 * time.Second, WriteTimeout: 120 * time.Second,
 		ErrorHandler: respondError,
 	})

@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -246,4 +247,65 @@ func TestSessionValidationCapacityAndConcurrency(t *testing.T) {
 		}()
 	}
 	wg.Wait()
+}
+
+func TestSessionTokenSurvivesKeepAliveBufferReuse(t *testing.T) {
+	app := fiber.New(fiber.Config{DisableStartupMessage: true, ErrorHandler: respondError})
+	sessions := newSessionStore()
+	verify := func(c *fiber.Ctx) error {
+		c.Set("Cache-Control", "no-store")
+		return c.Next()
+	}
+	registerSessionRoutes(app, verify, sessions)
+
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() { done <- app.Listener(ln) }()
+	transport := &http.Transport{MaxConnsPerHost: 1, MaxIdleConnsPerHost: 1}
+	client := &http.Client{Transport: transport, Timeout: 5 * time.Second}
+	defer func() {
+		transport.CloseIdleConnections()
+		_ = app.Shutdown()
+		<-done
+	}()
+
+	base := "http://" + ln.Addr().String() + sessionCookiePath
+	token := "eyJhbGciOiJSUzI1NiJ9.access-token-must-survive-buffer-reuse.signature"
+	saveReq, err := http.NewRequest("POST", base, strings.NewReader(`{"refresh_token":"refresh-keepalive","id_token":"id-keepalive"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	saveReq.Header.Set("Authorization", "Bearer "+token)
+	saveReq.Header.Set("Content-Type", "application/json")
+	saveResp, err := client.Do(saveReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	saveResp.Body.Close()
+	cookie := findCookie(saveResp, sessionCookieName)
+	if saveResp.StatusCode != 204 || cookie == nil {
+		t.Fatalf("unexpected keep-alive save response: %d %+v", saveResp.StatusCode, cookie)
+	}
+
+	restoreReq, err := http.NewRequest("GET", base, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	restoreReq.Header.Set("Accept", "application/json")
+	restoreReq.Header.Set("Cookie", sessionCookieName+"="+cookie.Value)
+	restoreResp, err := client.Do(restoreReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer restoreResp.Body.Close()
+	var payload map[string]string
+	if err := json.NewDecoder(restoreResp.Body).Decode(&payload); err != nil {
+		t.Fatal(err)
+	}
+	if restoreResp.StatusCode != 200 || payload["token"] != token || payload["refresh_token"] != "refresh-keepalive" || payload["id_token"] != "id-keepalive" {
+		t.Fatalf("restored session was corrupted across keep-alive requests: %d %+v", restoreResp.StatusCode, payload)
+	}
 }

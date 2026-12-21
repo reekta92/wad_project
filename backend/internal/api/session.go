@@ -71,6 +71,10 @@ func (s *sessionStore) put(previous string, entry authSession) (string, error) {
 		}
 		delete(s.entries, oldestKey)
 	}
+	// Copy strings so pooled HTTP request buffers cannot overwrite stored session tokens.
+	entry.token = strings.Clone(entry.token)
+	entry.refreshToken = strings.Clone(entry.refreshToken)
+	entry.idToken = strings.Clone(entry.idToken)
 	entry.expiresAt = now.Add(sessionIdleTTL)
 	s.entries[id] = entry
 	return id, nil
